@@ -75,7 +75,7 @@ dsh plugin --profile demo add ./dsh-web-search-yuanbao
 <a id="development"></a>
 ## 开发
 
-本项目是从 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) monorepo 中提取出的独立 `web-search-yuanbao` 包。它依赖已发布的 `0.2.1-rc.2` 版 `@deepseek-ai/dsh-*` 包，无需检出 monorepo。
+本项目是从 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) monorepo 中提取出的独立 `web-search-yuanbao` 包。它支持已发布的 `0.2.1-rc.2` 至 `0.2.1-rc.5` 版 `@deepseek-ai/dsh-*` 包，无需检出 monorepo；开发依赖已对齐到 `0.2.1-rc.5`。
 
 需要 Node `^22.19.0 || >=24.0.0` 与 pnpm。
 
