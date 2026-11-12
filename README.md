@@ -64,7 +64,9 @@ The generated [configuration catalog](https://github.com/deepseek-ai/deepseek-ha
 
 ### What a search returns
 
-Each usable page maps to a `WebSearchSource`: `url`, `title` when present, `snippet` from `passage` (a vertical result falls back to `content`), and `publishedAt` normalized to ISO-8601. A vertical result prefers the URL, title, and date in its `display` envelope. An entry without a URL or excerpt is dropped; the service returns no generated answer, so `content` is omitted. A request's `maxResults` is rounded up to the smallest accepted `Cnt` — a bound of 8 sends 10 — and the web service enforces the final bound by truncating and flagging.
+Each usable page maps to a `WebSearchSource`: `url`, `title` when present, `snippet` from `passage` (a vertical result falls back to `content`), `summary` carrying a vertical result's `content` when it differs from the snippet, and `publishedAt` normalized to ISO-8601. A vertical result prefers the URL, title, and date in its `display` envelope. An entry without a URL or excerpt is dropped; the service returns no generated answer, so `content` is omitted. A request's `maxResults` is rounded up to the smallest accepted `Cnt` — a bound of 8 sends 10 — and the web service enforces the final bound by truncating and flagging.
+
+The provider also declares a display `title` and a localized picker `description`, and implements the 0.2.2 `ready()` hook: when no credential can be resolved, the selected provider reports not ready and the harness omits the model-facing `web_search` tool for that step instead of failing a call the model could not have avoided.
 
 ### Failures and recovery
 
@@ -75,7 +77,7 @@ Provider failures — HTTP errors, network failures, unparseable or wrongly stru
 <a id="development"></a>
 ## Development
 
-This project is a standalone extraction of the `web-search-yuanbao` package from the [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) monorepo. It supports the published `@deepseek-ai/dsh-*` packages from `0.2.1-rc.2` through `0.2.1-rc.5`, so no monorepo checkout is required; the development dependencies are aligned at `0.2.1-rc.5`.
+This project is a standalone extraction of the `web-search-yuanbao` package from the [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) monorepo. It supports the published `@deepseek-ai/dsh-*` packages from `0.2.1-rc.2` through `0.2.2-rc.2`, so no monorepo checkout is required; the development dependencies are aligned at `0.2.2-rc.1`.
 
 Requires Node `^22.19.0 || >=24.0.0` and pnpm.
 

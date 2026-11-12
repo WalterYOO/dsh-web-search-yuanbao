@@ -64,7 +64,9 @@ dsh plugin --profile demo add ./dsh-web-search-yuanbao
 
 ### 搜索返回什么
 
-每项可用页面映射为 `WebSearchSource`：`url`、存在时的 `title`、来自 `passage` 的 `snippet`（垂直结果回退到 `content`），以及归一化为 ISO-8601 的 `publishedAt`。垂直结果优先使用 `display` 信封中的 URL、标题与日期。没有 URL 或摘要的条目会被丢弃；服务不返回生成答案，因此 `content` 被省略。请求的 `maxResults` 会向上取整到最小的受支持 `Cnt`——上限 8 会发送 10——最终上限由 web 服务截断并标记。
+每项可用页面映射为 `WebSearchSource`：`url`、存在时的 `title`、来自 `passage` 的 `snippet`（垂直结果回退到 `content`）、在垂直结果的 `content` 与 `snippet` 不同时承载该 `content` 的 `summary`，以及归一化为 ISO-8601 的 `publishedAt`。垂直结果优先使用 `display` 信封中的 URL、标题与日期。没有 URL 或摘要的条目会被丢弃；服务不返回生成答案，因此 `content` 被省略。请求的 `maxResults` 会向上取整到最小的受支持 `Cnt`——上限 8 会发送 10——最终上限由 web 服务截断并标记。
+
+提供方同时声明了展示用的 `title` 与本地化的选择器 `description`，并实现了 0.2.2 的 `ready()` 钩子：解析不到凭证时，被选中的提供方报告“未就绪”，harness 会在该步骤省略面向模型的 `web_search` 工具，而不是让模型发起一次注定失败的调用。
 
 ### 失败与恢复
 
@@ -75,7 +77,7 @@ dsh plugin --profile demo add ./dsh-web-search-yuanbao
 <a id="development"></a>
 ## 开发
 
-本项目是从 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) monorepo 中提取出的独立 `web-search-yuanbao` 包。它支持已发布的 `0.2.1-rc.2` 至 `0.2.1-rc.5` 版 `@deepseek-ai/dsh-*` 包，无需检出 monorepo；开发依赖已对齐到 `0.2.1-rc.5`。
+本项目是从 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) monorepo 中提取出的独立 `web-search-yuanbao` 包。它支持已发布的 `0.2.1-rc.2` 至 `0.2.2-rc.2` 版 `@deepseek-ai/dsh-*` 包，无需检出 monorepo；开发依赖已对齐到 `0.2.2-rc.1`。
 
 需要 Node `^22.19.0 || >=24.0.0` 与 pnpm。
 

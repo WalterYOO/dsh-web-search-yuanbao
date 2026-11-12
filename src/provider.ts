@@ -92,10 +92,11 @@ export function normalizePublishedAt(value: string | undefined): string | undefi
 }
 
 /**
- * Map one decoded page to a normalized source. The result keeps the excerpt the
- * service supplies (vertical results use `content` when `passage` is absent),
- * and drops an entry with no URL or excerpt because the seam has no other field
- * to derive one from.
+ * Map one decoded page to a normalized source. `passage` is the retrieval
+ * excerpt and fills the display `snippet`; a vertical result's `content` is the
+ * fuller body, so it becomes the model-facing `summary` when it differs from
+ * the snippet. An entry with no URL or excerpt is dropped because the seam has
+ * no other field to derive one from.
  *
  * @param page - one decoded entry of `Response.Pages`.
  * @returns the normalized source, or `undefined` when the entry is unusable.
@@ -104,7 +105,8 @@ export function mapYuanbaoPage(page: Record<string, unknown>): WebSearchSource |
   const display = isRecord(page.display) ? page.display : undefined
   const url = firstNonBlankString(display?.url, page.url)
   if (url === undefined) return undefined
-  const snippet = firstNonBlankString(page.passage, page.content)
+  const content = firstNonBlankString(page.content)
+  const snippet = firstNonBlankString(page.passage, content)
   if (snippet === undefined) return undefined
   const title = firstNonBlankString(display?.title, page.title)
   const publishedAt = normalizePublishedAt(firstNonBlankString(display?.date, page.date))
@@ -112,6 +114,7 @@ export function mapYuanbaoPage(page: Record<string, unknown>): WebSearchSource |
     url,
     ...title !== undefined ? { title } : {},
     snippet,
+    ...content !== undefined && content !== snippet ? { summary: content } : {},
     ...publishedAt !== undefined ? { publishedAt } : {},
   }
 }
@@ -155,6 +158,15 @@ export function mapYuanbaoResponse(payload: unknown): WebSearchResult {
 export class YuanbaoSearchProvider implements WebSearchProvider {
   readonly id = YUANBAO_PROVIDER_ID
 
+  /** Display name shown by provider pickers. */
+  readonly title = 'Tencent Yuanbao Search'
+
+  /** Picker description: what this provider is suited for and what it costs. */
+  readonly description = {
+    en: 'Tencent Yuanbao Search API for general and Chinese-language web search; each search consumes quota from the configured API key.',
+    zh: '腾讯元宝搜索 API，适合通用与中文网页检索；每次搜索消耗所配置 API Key 的配额。',
+  }
+
   constructor(private readonly resolveOptions: () => YuanbaoSearchProviderOptions) {}
 
   available(): boolean {
@@ -162,6 +174,30 @@ export class YuanbaoSearchProvider implements WebSearchProvider {
     return ((options.apiKey?.length ?? 0) > 0 || options.resolveApiKey !== undefined)
       && URL.canParse(options.baseURL)
       && isAllowedCount(options.count)
+  }
+
+  /**
+   * Whether a search for one model step has a credential to send. This mirrors
+   * the credential half of {@link search} without making a network call, so the
+   * harness can omit the web-search tool instead of failing a call the model
+   * could not have avoided.
+   *
+   * @param _llmProvider - the chat route id; the credential is shared by every route.
+   * @returns `true` when a literal or resolvable API key exists.
+   */
+  async ready(_llmProvider?: string): Promise<boolean> {
+    try {
+      const options = this.resolveOptions()
+      if (options.apiKey !== undefined && options.apiKey.length > 0) return true
+      if (options.resolveApiKey === undefined) return false
+      const apiKey = await options.resolveApiKey()
+      return apiKey !== undefined && apiKey.length > 0
+    } catch {
+      // The harness asks this to decide whether to offer the tool; a rejection
+      // would break that decision, so an unreadable credential plane answers
+      // "not ready" rather than throwing.
+      return false
+    }
   }
 
   async search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult> {

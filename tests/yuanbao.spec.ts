@@ -107,9 +107,14 @@ describe('Yuanbao page mapping', () => {
     })
   })
 
-  it('prefers passage over content when both are present', () => {
+  it('keeps passage as the snippet and content as the summary when both are present', () => {
     expect(mapYuanbaoPage({ url: 'https://a.test', passage: 'passage', content: 'content' }))
-      .toEqual({ url: 'https://a.test', snippet: 'passage' })
+      .toEqual({ url: 'https://a.test', snippet: 'passage', summary: 'content' })
+  })
+
+  it('does not repeat a content-only excerpt as the summary', () => {
+    expect(mapYuanbaoPage({ url: 'https://a.test', content: 'body' }))
+      .toEqual({ url: 'https://a.test', snippet: 'body' })
   })
 
   it('falls back to the top-level excerpt when a vertical result has no display', () => {
@@ -206,6 +211,48 @@ describe('YuanbaoSearchProvider availability', () => {
     expect(searchProvider({ count: 15 }).available()).toBe(false)
     expect(searchProvider({ count: 0 }).available()).toBe(false)
     expect(searchProvider({ count: 50 }).available()).toBe(true)
+  })
+})
+
+describe('YuanbaoSearchProvider presentation metadata', () => {
+  it('declares a display title and a localized picker description', () => {
+    const provider = searchProvider()
+    expect(provider.title).toBe('Tencent Yuanbao Search')
+    expect(provider.description.en.length).toBeGreaterThan(0)
+    expect(provider.description.zh.length).toBeGreaterThan(0)
+  })
+})
+
+describe('YuanbaoSearchProvider readiness', () => {
+  it('is ready with a literal key', async () => {
+    await expect(searchProvider().ready()).resolves.toBe(true)
+  })
+
+  it('is ready when the resolver returns a key', async () => {
+    await expect(searchProvider({ apiKey: undefined, resolveApiKey: async () => 'stored' }).ready())
+      .resolves.toBe(true)
+  })
+
+  it('is not ready when no key resolves', async () => {
+    await expect(searchProvider({ apiKey: undefined, resolveApiKey: async () => undefined }).ready())
+      .resolves.toBe(false)
+    await expect(searchProvider({ apiKey: '', resolveApiKey: async () => '' }).ready()).resolves.toBe(false)
+    await expect(searchProvider({ apiKey: undefined, resolveApiKey: undefined }).ready()).resolves.toBe(false)
+  })
+
+  it('is not ready when the credential plane fails, instead of throwing', async () => {
+    await expect(searchProvider({
+      apiKey: undefined,
+      resolveApiKey: async () => { throw new Error('vault unavailable') },
+    }).ready()).resolves.toBe(false)
+  })
+
+  it('makes no network call', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse(page()))
+    vi.stubGlobal('fetch', fetchMock)
+    await searchProvider().ready()
+    await searchProvider({ apiKey: undefined, resolveApiKey: async () => 'stored' }).ready()
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
 
@@ -400,6 +447,27 @@ describe('web-search-yuanbao plugin registration', () => {
     await expect(ctx.web.search({ query: 'q' }))
       .rejects.toThrow(expect.objectContaining({ code: 'WEB_PROVIDER_CONFIGURED_MISSING' }))
     await ctx.fiber.dispose()
+  })
+
+  it('reports readiness from the selected provider', async () => {
+    const previous = process.env.TENCENTCLOUD_WSA_APIKEY
+    delete process.env.TENCENTCLOUD_WSA_APIKEY
+    try {
+      const unready = new Context()
+      await unready.plugin(WebRuntime, { searchProvider: YUANBAO_PROVIDER_ID })
+      await unready.plugin(yuanbaoPlugin, {})
+      await expect(unready.web.searchReady()).resolves.toBe(false)
+      await unready.fiber.dispose()
+
+      const ready = new Context()
+      await ready.plugin(WebRuntime, { searchProvider: YUANBAO_PROVIDER_ID })
+      await ready.plugin(yuanbaoPlugin, { apiKey: 'yuanbao-key' })
+      await expect(ready.web.searchReady()).resolves.toBe(true)
+      await ready.fiber.dispose()
+    } finally {
+      if (previous === undefined) delete process.env.TENCENTCLOUD_WSA_APIKEY
+      else process.env.TENCENTCLOUD_WSA_APIKEY = previous
+    }
   })
 
   it('has no default export (namespace plugin export shape)', () => {
