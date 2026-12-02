@@ -77,7 +77,7 @@ Provider failures — HTTP errors, network failures, unparseable or wrongly stru
 <a id="development"></a>
 ## Development
 
-This project is a standalone extraction of the `web-search-yuanbao` package from the [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) monorepo. It supports the published `@deepseek-ai/dsh-*` packages from `0.2.1-rc.2` through `0.2.2-rc.2`, so no monorepo checkout is required; the development dependencies are aligned at `0.2.2-rc.1`.
+This project is a standalone extraction of the `web-search-yuanbao` package from the [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) monorepo. It supports the published `@deepseek-ai/dsh-*` packages from `0.2.1-rc.2` through `0.2.2-rc.5`, so no monorepo checkout is required; the development dependencies are aligned at `0.2.2-rc.5`.
 
 Requires Node `^22.19.0 || >=24.0.0` and pnpm.
 
